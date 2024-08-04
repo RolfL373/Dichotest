@@ -1,0 +1,108 @@
+{% include "header.html" %}
+
+<header
+  class="masthead"
+  style="background-image: url('../static/assets/img/Soundwave.jpg')"
+>
+  <div class="container position-relative px-4 px-lg-5">
+    <div class="row gx-4 gx-lg-5 justify-content-center">
+      <div class="col-md-10 col-lg-8 col-xl-7">
+        <div class="page-heading">
+          <h1>Dichotica test</h1>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<body>
+    <div class="container mt-5 mb-5">
+
+        {% set sound=audio_file.split(".")[0] %}
+        {% set present_index=next_index %}
+
+        <!-- DISPLAY RIGHT AND LEFT SOUND, INDEX-->
+        <div class="row mt-5">
+            <div class="col-2"></div>
+            <div class="col-2">
+                <h2> G: {{ sound.split("_")[0] }} </h2>
+            </div>
+            <div class="col-2">
+                 <h2> D: {{ sound.split("_")[1] }} </h2>
+            </div>
+            <div class="col-2"></div>
+            <div class="col-2">
+                 <h2> {{ present_index }} </h2>
+            </div>
+        </div>
+
+         <!-- PLAY SOUND, PLAY AGAIN BUTTONS-->
+        <div class="row mt-5">
+            <div class="col-2"></div>
+            <div class="col-2">
+                <a href="{{ url_for('play_dicho',index=next_index) }}" class="btn btn-primary">Play next</a>
+            </div>
+            <div class="col-2">
+                <a href="{{ url_for('play_dicho',index=next_index-1) }}" class="btn btn-outline-primary">Play again</a>
+            </div>
+        </div>
+
+        <form id="radioForm" action="{{ url_for('play_dicho',index=present_index) }}" method="post">
+            <div class="row mt-5 mb-4 ">
+                <div class="col-2"></div>
+                <div class="col-2">
+                    <input type="radio" class="btn-check" name="option" id="left" value="Left" autocomplete="off">
+                    <label class="btn btn-outline-secondary" for="left">Left</label>
+                </div>
+
+                <div class="col-2">
+                    <input type="radio" class="btn-check" name="option" id="right" value="Right" autocomplete="off">
+                    <label class="btn btn-outline-secondary" for="right">Right</label>
+                </div>
+
+                <div class="col-2">
+                    <input type="radio" class="btn-check" name="option" id="unknown" value="Unknown" autocomplete="off">
+                    <label class="btn btn-outline-secondary" for="unknown">Unknown</label>
+                </div>
+
+                <div class="col-2">
+                    <input type="radio" class="btn-check" name="option" id="false" value="False" autocomplete="off">
+                    <label class="btn btn-outline-secondary" for="false">Untrue</label>
+                </div>
+                <div class="col-2"></div>
+            </div>
+
+
+            <div class="row mt-5 mb-4">
+                <div class="col-2"></div>
+                <div class="col-2 ">
+                    <button type="submit" class="btn btn-primary" onclick="registerOption()">Register</button>
+                </div>
+            </div>
+        </form>
+
+        <div class="row mt-4">
+            <div class="col-2"></div>
+            <div class="col-2 ">
+                <p id="selectedOption"></p>
+             </div>
+        </div>
+    </div>
+
+
+    {% if play_audio %}
+    <audio id="audio" src="{{ url_for('static', filename='audio/' + audio_file) }}" autoplay></audio>
+    {% endif %}
+
+    <script>
+        function registerOption() {
+            const selected = document.querySelector('input[name="option"]:checked');
+            const output = document.getElementById('selectedOption');
+        }
+    </script>
+
+    <script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.5.4/dist/umd/popper.min.js"></script>
+    <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/js/bootstrap.min.js"></script>
+</body>
+{% include "footer.html" %}

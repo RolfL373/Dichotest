@@ -1,0 +1,63 @@
+{% include "header.html" %}
+
+<!-- Page Header-->
+<header
+  class="masthead" style="background-image: url('../static/assets/img/contact-bg.jpg')">
+
+  <div class="container position-relative px-4 px-lg-5">
+    <div class="row gx-4 gx-lg-5 justify-content-center">
+      <div class="col-md-10 col-lg-8 col-xl-7">
+        <div class="page-heading">
+          <h1>Registration</h1>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- Main Content-->
+<main class="mb-4">
+  <div class="container px-4 px-lg-5">
+    <div class="row gx-4 gx-lg-5 justify-content-center">
+      <div class="col-md-10 col-lg-8 col-xl-7">
+
+      <!-- Registration form-->
+        <div class="my-5">
+          <form id="contactForm" name="sentMessage" onsubmit="return validateForm()" action="{{ url_for('register') }}" method="post">
+              <div class="mb-3">
+                <label for="name" class="form-label">Name</label>
+                <input type="text" class="form-control" id="name"  name="name" placeholder="First, last name" required>
+              </div>
+              <div class="mb-3">
+                <label for="birthDate" class="form-label">Birth date</label>
+                <input type="text" class="form-control" id="birthDate"  name="birthDate" placeholder="DD/MM/YYYY" required>
+              </div>
+              <div class="mb-3">
+                <label for="comment" class="form-label">Comment</label>
+                <textarea class="form-control" id="comment"  rows="3" name="comment" placeholder="Your comment"></textarea>
+              </div>
+            <button class="btn btn-danger text-uppercase" id="submitButton" type="submit">Submit</button>
+          </form>
+        </div>
+
+        </div>
+
+      </div>
+    </div>
+
+
+    <script>
+        function validateForm() {
+            const birthDateInput = document.getElementById('birthDate').value;
+            const birthDatePattern = /^(\d{2})\/(\d{2})\/(\d{4})$/;
+
+            if (!birthDatePattern.test(birthDateInput)) {
+                alert('Please enter the birth date in the format DD/MM/YYYY.');
+                return false;
+            }
+
+        }
+    </script>
+</main>
+
+{% include "footer.html" %}
