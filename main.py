@@ -1,24 +1,19 @@
-from flask import Flask, render_template, request, redirect, url_for
+from flask import Flask, render_template, request, redirect, url_for,send_file
 from flask_bootstrap import Bootstrap5
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 import datetime
 import csv
+import os
+from io import BytesIO, TextIOWrapper
 
 app = Flask(__name__)
-app.config['SECRET_KEY'] = '8BYkEfBA6O6donzWlSihBXox7C0sKR6b'
 Bootstrap5(app)
 
 # CREATE DATABASE (for future purposes)
 class Base(DeclarativeBase):
     pass
 
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///posts.db'
-db = SQLAlchemy(model_class=Base)
-db.init_app(app)
-
-with app.app_context():
-    db.create_all()
 
 #Sound files, ordered alphabetically
 sound_files = ['bal_dalle.wav', 'bal_gale.wav', 'bal.wav','bar_gare.wav','bar_tard.wav',
@@ -63,7 +58,6 @@ def register():
         new_date = x.strftime("%d %B %Y")
         data=request.form
         client_data=[data["name"],data["birthDate"],data["comment"],new_date]
-        print(client_data)
         return redirect(url_for("home"))
     return render_template("register.html")
 
@@ -107,6 +101,20 @@ def play_dicho():
             writer.writerow(c_data)
 
     return render_template('dicho_test.html', audio_file=sound_files[di_index[index]], next_index=index + 1, play_audio=True)
+
+@app.route('/download_csv',methods=['GET'])
+def download_csv():
+    output = BytesIO()
+    wrapper = TextIOWrapper(output, 'utf-8', newline='')
+    writer = csv.writer(wrapper)
+    for row in client_csv:
+        writer.writerow(row)
+    wrapper.flush()
+    output.seek(0)
+    wrapper.detach()
+    return send_file(output, mimetype='text/csv', download_name='dicho_data.csv', as_attachment=True)
+
+
 
 @app.route("/about")
 def about():

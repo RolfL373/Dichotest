@@ -1,1 +1,1 @@
-web: gunicorn --log-level debug main:app
+web:gunicorn main:app

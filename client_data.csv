@@ -1,3 +1,5 @@
 BLOC,STIMULUS,REPONSE
 bloc 1,passe_basse,D
-bloc 1,case_gaz,Unknown
+bloc 1,page_gage,D
+bloc 1,tard_car,D
+bloc 1,case_gaz,D
