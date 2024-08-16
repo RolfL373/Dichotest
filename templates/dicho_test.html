@@ -40,10 +40,15 @@
         <div class="row mt-5">
             <div class="col-2"></div>
             <div class="col-2">
-                <a href="{{ url_for('play_dicho',index=next_index) }}" class="btn btn-primary">Play next</a>
+                <button onclick="playSound()" class="btn btn-primary">Play</button>
+                <audio id="audio" src="{{ url_for('static', filename='audio/' + audio_file) }}"></audio>
             </div>
             <div class="col-2">
-                <a href="{{ url_for('play_dicho',index=next_index-1) }}" class="btn btn-outline-primary">Play again</a>
+                <button onclick="playSound()" class="btn btn-outline-primary">Play again</button>
+                <audio id="audio" src="{{ url_for('static', filename='audio/' + audio_file) }}"></audio>
+            </div>
+            <div class="col-2">
+                <a href="{{ url_for('play_dicho',index=next_index) }}" class="btn btn-rpimary">Next</a>
             </div>
         </div>
 
@@ -91,9 +96,15 @@
 
 
     {% if play_audio %}
-    <audio id="audio" src="{{ url_for('static', filename='audio/' + audio_file) }}" autoplay></audio>
+{#    <audio id="audio" src="{{ url_for('static', filename='audio/' + audio_file) }}" autoplay></audio>#}
     {% endif %}
 
+    <script>
+    function playSound(){
+        var audio=document.getElementById('audio');
+        audio.play();
+    }
+    </script>
     <script>
         function registerOption() {
             const selected = document.querySelector('input[name="option"]:checked');

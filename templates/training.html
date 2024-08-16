@@ -19,13 +19,21 @@
     <div class="container mt-5">
         <h1>{{ audio_file.split(".")[0] }}</h1>
         <div class="mt-3">
-            <a href="{{ url_for('play_training',index=next_index) }}" class="btn btn-primary">Play</a>
-            <a href="{{ url_for('home') }}" class="btn btn-secondary">Home</a>
+            <button onclick="playSound()" class="btn btn-primary">Play sound</button>
+            <audio id="audio" src="{{ url_for('static', filename='audio/' + audio_file) }}"></audio>
+            <a href="{{ url_for('play_training',index=next_index) }}" class="btn btn-primary">Next sound</a>
         </div>
     </div>
 
     {% if play_audio %}
-    <audio id="audio" src="{{ url_for('static', filename='audio/' + audio_file) }}" autoplay></audio>
+{#    <audio id="audio" src="{{ url_for('static', filename='audio/' + audio_file) }}" autoplay></audio>#}
     {% endif %}
+
+<script>
+    function playSound(){
+        var audio=document.getElementById('audio');
+        audio.play();
+    }
+</script>
 </body>
 {% include "footer.html" %}
