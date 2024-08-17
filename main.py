@@ -1,19 +1,19 @@
-from flask import Flask, render_template, request, redirect, url_for,send_file
+from flask import Flask, render_template, request, redirect, url_for,send_file, session
 from flask_bootstrap import Bootstrap5
-from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 import datetime
 import csv
 import os
-from io import BytesIO, TextIOWrapper
+from io import BytesIO, TextIOWrapper, StringIO
 
 app = Flask(__name__)
+app.secret_key='1234'
+
 Bootstrap5(app)
 
 # CREATE DATABASE (for future purposes)
 class Base(DeclarativeBase):
     pass
-
 
 #Sound files, ordered alphabetically
 sound_files = ['bal_dalle.wav', 'bal_gale.wav', 'bal.wav','bar_gare.wav','bar_tard.wav',
@@ -39,7 +39,7 @@ di_index = [44,16,38,50,42,16,4,45,52,44,22,51,18,47,3,51,21,13,49,19,36,25,14,2
 
 #Client output to CSV file - start with header
 client_csv=[]
-client_header=["BLOC","STIMULUS","REPONSE"]
+client_header=["INDEX","BLOC","STIMULUS","REPONSE"]
 client_csv.append(client_header)
 
 # Create and write header to the CSV file
@@ -51,35 +51,66 @@ with open('client_data.csv', 'w', newline='') as csvfile:
 def home():
     return render_template("index.html")
 
+
 @app.route("/register", methods=['GET', 'POST'])
 def register():
     if request.method == "POST":
+        # Get the current date and time
         x = datetime.datetime.now()
-        new_date = x.strftime("%d %B %Y")
-        data=request.form
-        client_data=[data["name"],data["birthDate"],data["comment"],new_date]
+
+        # Extract the last two digits of the year, month, and day
+        yy = x.strftime("%y")  # Last two digits of the year
+        mm = x.strftime("%m")  # Month
+        dd = x.strftime("%d")  # Day
+
+        # Get the data from the form
+        data = request.form
+        first_name = data["first_name"]
+        last_name = data["last_name"]
+        birth_date = data["birthDate"]
+
+        # Format the birth date as DDMMYYYY
+        birth_date_formatted = datetime.datetime.strptime(birth_date, "%d/%m/%Y").strftime("%d%m%Y")
+
+        # Construct the filename with current date, last name, and birth date
+        filename = f"{yy}{mm}{dd}_{last_name}_{birth_date_formatted}"
+
+        # Store the filename in the session
+        session['filename'] = filename
+
+        # Create a list to store the client data (if needed)
+        client_data = [first_name, last_name, birth_date, x.strftime("%d %B %Y")]
+
+        # Print the client data and the generated filename (for debugging)
+        print(client_data)
+        print(f"Generated filename: {filename}")
+
+        # Add your logic to handle the filename (e.g., saving to a file)
+
         return redirect(url_for("home"))
+
     return render_template("register.html")
 
 @app.route('/training')
 def training():
     index = 0
-    return render_template('training.html', audio_file=sound_files[tr_index[index]], next_index=index,play_audio=False)
+    return render_template('training.html', audio_file=sound_files[tr_index[index]], next_index=index)
 
 @app.route('/play_training')
 def play_training():
     index = int(request.args.get('index', 0))
     if index >= len(tr_index):
         index = 0  # Reset the index if it goes out of bounds
-    return render_template('training.html', audio_file=sound_files[tr_index[index]], next_index=index + 1, play_audio=True)
+    return render_template('training.html', audio_file=sound_files[tr_index[index]], next_index=index)
 
 @app.route('/dicho_test')
 def dicho_test():
     index=0
-    return render_template('dicho_test.html', audio_file=sound_files[di_index[index]], next_index=index,play_audio=False)
+    return render_template('dicho_test.html', audio_file=sound_files[di_index[index]], next_index=index)
 
 @app.route('/play_dicho',methods=['GET', 'POST'])
 def play_dicho():
+
     index = int(request.args.get('index', 0))
     if index >= len(di_index):
         index = 0  # Reset the index if it goes out of bounds
@@ -91,16 +122,17 @@ def play_dicho():
         c = choice_map.get(choice, choice)  # Default to choice if not in choice_map
 
         bloc=int(index/36)+1
-        stimulus=sound_files[di_index[index-1]].split(".")[0]
-        c_data = [f"bloc "+str(bloc), str(stimulus), c]
+        stimulus=sound_files[di_index[index]].split(".")[0]
+        c_data = [str(index+1),f"bloc "+str(bloc), str(stimulus), c]
         client_csv.append(c_data)
 
         # Write data to CSV file
         with open('client_data.csv', 'a', newline='') as csvfile:
             writer = csv.writer(csvfile)
             writer.writerow(c_data)
+        return redirect(url_for("play_dicho",index=index))
 
-    return render_template('dicho_test.html', audio_file=sound_files[di_index[index]], next_index=index + 1, play_audio=True)
+    return render_template('dicho_test.html', audio_file=sound_files[di_index[index]], next_index=index)
 
 @app.route('/download_csv',methods=['GET'])
 def download_csv():
@@ -112,8 +144,12 @@ def download_csv():
     wrapper.flush()
     output.seek(0)
     wrapper.detach()
-    return send_file(output, mimetype='text/csv', download_name='dicho_data.csv', as_attachment=True)
 
+    # Retrieve the filename from the session
+    filename = session.get('filename', 'dicho_output')  # Fallback to 'default_filename' if not found
+
+    # return send_file(output, mimetype='text/csv', download_name='dicho_data.csv', as_attachment=True)
+    return send_file(output, mimetype='text/csv', download_name=f'{filename}.csv', as_attachment=True)
 
 
 @app.route("/about")
@@ -121,4 +157,4 @@ def about():
     return render_template("about.html")
 
 if __name__ == "__main__":
-    app.run(debug=False,port=5000)
+    app.run(debug=False)
