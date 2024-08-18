@@ -3,7 +3,7 @@ from flask_bootstrap import Bootstrap5
 import datetime
 import csv
 import os
-from io import BytesIO, TextIOWrapper, StringIO
+from io import BytesIO, TextIOWrapper
 
 app = Flask(__name__)
 app.secret_key='1234'
@@ -52,7 +52,6 @@ def register():
 
         # Get the data from the form
         data = request.form
-        first_name = data["first_name"]
         last_name = data["last_name"]
         birth_date = data["birthDate"]
 
@@ -68,25 +67,13 @@ def register():
         # Check if the file already exists and delete it
         if os.path.exists(filename):
             os.remove(filename)
-            print(f"Existing file {filename} deleted.")
 
         # Create and initialize a new file with the header
         with open(filename, 'w', newline='') as csvfile:
             writer = csv.writer(csvfile)
             writer.writerow(client_header)  # Write the header to the new file
-            print(f"New file {filename} created with header.")
-
-        # Create a list to store the client data (if needed)
-        client_data = [first_name, last_name, birth_date, x.strftime("%d %B %Y")]
-
-        # Print the client data and the generated filename (for debugging)
-        print(client_data)
-        print(f"Generated filename: {filename}")
-
-        # Add your logic to handle the filename (e.g., saving to a file)
 
         return redirect(url_for("home"))
-
     return render_template("register.html")
 
 @app.route('/training')
@@ -126,10 +113,28 @@ def play_dicho():
         # Retrieve the filename from the session
         filename = session.get('filename', 'client_data.csv')  # Fallback to 'client_data.csv' if not found
 
-        # Write data to the dynamically generated CSV file
-        with open(filename, 'a', newline='') as csvfile:
+        # Read the existing CSV file and check for the current index
+        existing_data = []
+        found = False
+        with open(filename, 'r', newline='') as csvfile:
+            reader = csv.reader(csvfile)
+            for row in reader:
+                if row[0] == str(index + 1):
+                    # Replace the existing record with the new data
+                    existing_data.append(c_data)
+                    found = True
+                else:
+                    existing_data.append(row)
+
+        # If the current index wasn't found in the file, append it
+        if not found:
+            existing_data.append(c_data)
+
+        # Write the updated data back to the file
+        with open(filename, 'w', newline='') as csvfile:
             writer = csv.writer(csvfile)
-            writer.writerow(c_data)
+            for row in existing_data:
+                writer.writerow(row)
 
         return redirect(url_for("play_dicho", index=index))
     return render_template('dicho_test.html', audio_file=sound_files[di_index[index]], next_index=index)

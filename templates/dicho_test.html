@@ -67,12 +67,22 @@
         </div>
     </form>
 
-    <!-- NEXT BUTTON -->
+     <!-- NEXT BUTTON -->
     <div class="row justify-content-center mt-5">
         <div class="col-auto">
             <a href="{{ url_for('play_dicho',index=next_index+1) }}" class="btn btn-warning">Next</a>
         </div>
     </div>
+
+    <!-- BACK BUTTON -->
+    <div class="row justify-content-center mt-5">
+        <div class="col-auto">
+            <a href="{{ url_for('play_dicho',index=next_index-1) }}" class="btn btn-outline-secondary">Back</a>
+        </div>
+    </div>
+
+
+
 
     <!-- STORE BUTTON -->
     <div class="row justify-content-center mt-5">
