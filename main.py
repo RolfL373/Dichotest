@@ -102,7 +102,7 @@ def play_dicho():
 
     if request.method == "POST":
         data = request.form
-        choice = data["option"]
+        choice = data.get("option")
         choice_map = {"Right": "D", "Left": "G"}
         c = choice_map.get(choice, choice)  # Default to choice if not in choice_map
 
@@ -136,7 +136,7 @@ def play_dicho():
             for row in existing_data:
                 writer.writerow(row)
 
-        return redirect(url_for("play_dicho", index=index))
+        return redirect(url_for("play_dicho", index=index+1))
     return render_template('dicho_test.html', audio_file=sound_files[di_index[index]], next_index=index)
 
 @app.route('/download_csv',methods=['GET'])
