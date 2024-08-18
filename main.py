@@ -52,7 +52,6 @@ def register():
 
         # Get the data from the form
         data = request.form
-        first_name = data["first_name"]
         last_name = data["last_name"]
         birth_date = data["birthDate"]
 
@@ -68,23 +67,11 @@ def register():
         # Check if the file already exists and delete it
         if os.path.exists(filename):
             os.remove(filename)
-            print(f"Existing file {filename} deleted.")
 
         # Create and initialize a new file with the header
         with open(filename, 'w', newline='') as csvfile:
             writer = csv.writer(csvfile)
             writer.writerow(client_header)  # Write the header to the new file
-            print(f"New file {filename} created with header.")
-
-        # Create a list to store the client data (if needed)
-        client_data = [first_name, last_name, birth_date, x.strftime("%d %B %Y")]
-
-        # Print the client data and the generated filename (for debugging)
-        print(client_data)
-        print(f"Generated filename: {filename}")
-
-        # Add your logic to handle the filename (e.g., saving to a file)
-
         return redirect(url_for("home"))
 
     return render_template("register.html")
