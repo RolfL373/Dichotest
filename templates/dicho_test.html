@@ -8,7 +8,8 @@
     <div class="row gx-4 gx-lg-5 justify-content-center">
       <div class="col-md-10 col-lg-8 col-xl-7">
         <div class="site-heading">
-          <h1>Dichotica test</h1>
+            <h1>Dichotica test</h1>
+            <span class="subheading">Play dichotic sounds and store data</span>
         </div>
       </div>
     </div>
@@ -35,7 +36,7 @@
     </div>
 
     <!-- PLAY SOUND BUTTON -->
-    <div class="row justify-content-center mt-5">
+    <div class="row justify-content-center mt-4">
         <div class="col-auto">
             <button onclick="playSound()" class="btn btn-success">Play</button>
             <audio id="audio" src="{{ url_for('static', filename='audio/' + audio_file) }}"></audio>
@@ -44,21 +45,21 @@
 
     <!-- RADIO BUTTON FORM -->
     <form id="radioForm" action="{{ url_for('play_dicho',index=next_index) }}" method="post" onsubmit="return validateForm()">
-        <div class="row justify-content-center mt-5 mb-4">
+        <div class="row justify-content-center mt-4 mb-4">
             <div class="col-auto">
-                <input type="radio" class="btn-check" name="option" id="left" value="Left" autocomplete="off">
+                <input type="radio" class="btn-check" name="option" id="left" value="G" autocomplete="off">
                 <label class="btn btn-outline-secondary" for="left">G</label>
             </div>
             <div class="col-auto">
-                <input type="radio" class="btn-check" name="option" id="right" value="Right" autocomplete="off">
+                <input type="radio" class="btn-check" name="option" id="right" value="D" autocomplete="off">
                 <label class="btn btn-outline-secondary" for="right">D</label>
             </div>
             <div class="col-auto">
-                <input type="radio" class="btn-check" name="option" id="unknown" value="Unknown" autocomplete="off">
-                <label class="btn btn-outline-secondary" for="unknown">?</label>
+                <input type="radio" class="btn-check" name="option" id="unknown" value="B" autocomplete="off">
+                <label class="btn btn-outline-secondary" for="unknown">B</label>
             </div>
             <div class="col-auto">
-                <input type="radio" class="btn-check" name="option" id="false" value="False" autocomplete="off">
+                <input type="radio" class="btn-check" name="option" id="false" value="" autocomplete="off">
                 <label class="btn btn-outline-secondary" for="false">X</label>
             </div>
             <div class="col-auto">
@@ -67,21 +68,24 @@
         </div>
     </form>
 
-
     <!-- BACK BUTTON -->
-    <div class="row justify-content-center mt-5">
+    <div class="row justify-content-center mt-4">
         <div class="col-auto">
-            <a href="{{ url_for('play_dicho',index=next_index-1) }}" class="btn btn-outline-secondary">Back</a>
+            <a href="{{ url_for('play_dicho',index=next_index-1) }}" class="btn btn-outline-warning">Back</a>
         </div>
     </div>
 
-
-
-
     <!-- STORE BUTTON -->
-    <div class="row justify-content-center mt-5">
+    <div class="row justify-content-center mt-4">
         <div class="col-auto">
-            <a href="{{ url_for('download_csv') }}" class="btn btn-danger">Store</a>
+            <a href="{{ url_for('download_csv') }}" class="btn btn-danger">Write CSV file</a>
+        </div>
+    </div>
+
+     <!-- ANALYSE BUTTON -->
+    <div class="row justify-content-center mt-4">
+        <div class="col-auto">
+            <a href="{{ url_for('select_data') }}" class="btn btn-primary">Analysis</a>
         </div>
     </div>
 
