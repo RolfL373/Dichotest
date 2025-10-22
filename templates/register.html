@@ -8,8 +8,8 @@
     <div class="row gx-4 gx-lg-5 justify-content-center">
       <div class="col-md-10 col-lg-8 col-xl-7">
         <div class="page-heading">
-            <h1>Registration</h1>
-            <span class="subheading">Personal details</span>
+            <h1>Enregistrement</h1>
+            <span class="subheading">Détails personnels</span>
         </div>
       </div>
     </div>
@@ -19,6 +19,19 @@
 <!-- Main Content-->
 <main class="mb-4">
   <div class="container px-4 px-lg-5">
+    
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        {% for category, message in messages %}
+          <div class="alert alert-{{ 'danger' if category == 'error' else 'warning' if category == 'warning' else 'info' }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+          </div>
+        {% endfor %}
+      {% endif %}
+    {% endwith %}
+    
     <div class="row gx-4 gx-lg-5 justify-content-center">
 
       <!-- Center form on the page -->
@@ -30,31 +43,46 @@
 
             <!-- First Name Field -->
             <div class="mb-3">
-              <label for="first_name" class="form-label">First name</label>
-              <input type="text" class="form-control" id="first_name" name="first_name" placeholder="First name" required>
+              <label for="first_name" class="form-label">Prénom</label>
+              <input type="text" class="form-control" id="first_name" name="first_name" placeholder="Prénom" required>
             </div>
 
             <!-- Last Name Field -->
             <div class="mb-3">
-              <label for="last_name" class="form-label">Last name</label>
-              <input type="text" class="form-control" id="last_name" name="last_name" placeholder="Last name" required>
+              <label for="last_name" class="form-label">Nom de famille</label>
+              <input type="text" class="form-control" id="last_name" name="last_name" placeholder="Nom de famille" required>
             </div>
 
             <!-- Birth Date Field -->
             <div class="mb-3">
-              <label for="birthDate" class="form-label">Birth date</label>
+              <label for="birthDate" class="form-label">Date de naissance</label>
               <input type="text" class="form-control" id="birthDate" name="birthDate" placeholder="DD/MM/YYYY" required>
             </div>
 
             <!-- Gender Field -->
             <div class="mb-3">
-              <label for="gender" class="form-label">Gender</label>
+              <label for="gender" class="form-label">Sexe</label>
               <input type="text" class="form-control" id="gender" name="gender" placeholder="M/F" required>
+            </div>
+
+            <!-- Handedness Field -->
+            <div class="mb-3">
+              <label class="form-label">Latéralité Manuelle (G/D)</label>
+              <div class="d-flex gap-3">
+                <div class="form-check">
+                  <input class="form-check-input" type="radio" name="handedness" id="handedness_left" value="G" required>
+                  <label class="form-check-label" for="handedness_left">G (Gaucher)</label>
+                </div>
+                <div class="form-check">
+                  <input class="form-check-input" type="radio" name="handedness" id="handedness_right" value="D" required>
+                  <label class="form-check-label" for="handedness_right">D (Droitier)</label>
+                </div>
+              </div>
             </div>
 
             <!-- Submit Button -->
             <div class="d-grid">
-              <button class="btn btn-danger text-uppercase" id="submitButton" type="submit">Submit</button>
+              <button class="btn btn-danger text-uppercase" id="submitButton" type="submit">Envoyer</button>
             </div>
 
           </form>

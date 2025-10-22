@@ -8,8 +8,8 @@
     <div class="row gx-4 gx-lg-5 justify-content-center">
       <div class="col-md-10 col-lg-8 col-xl-7">
         <div class="page-heading">
-            <h1>Training</h1>
-            <span class="subheading">Play binaural sounds</span>
+            <h1>Entrainement</h1>
+            <span class="subheading">Écouter des sons binauraux</span>
         </div>
       </div>
     </div>
@@ -20,9 +20,9 @@
     <div class="container mt-5 text-center">
     <h1>{{ audio_file.split(".")[0] }}</h1>
     <div class="d-flex justify-content-center mt-3">
-        <button onclick="playSound()" class="btn btn-primary me-2">Play sound</button>
+        <button onclick="playSound()" class="btn btn-primary me-2">Jouer le son</button>
         <audio id="audio" src="{{ url_for('static', filename='audio/' + audio_file) }}"></audio>
-        <a href="{{ url_for('play_training',index=next_index) }}" class="btn btn-outline-primary">Next sound</a>
+        <a href="{{ url_for('play_training',index=next_index) }}" class="btn btn-outline-primary">Son suivant</a>
     </div>
 </div>
 

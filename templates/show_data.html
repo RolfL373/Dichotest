@@ -10,8 +10,8 @@
     <div class="row gx-4 gx-lg-5 justify-content-center">
       <div class="col-md-10 col-lg-8 col-xl-7">
         <div class="site-heading">
-            <h1>Analysis results</h1>
-            <span class="subheading">Current or archived data</span>
+            <h1>Résultats d’analyse</h1>
+            <span class="subheading">Données actuelles ou archivées</span>
         </div>
       </div>
     </div>
@@ -25,10 +25,18 @@
 
             <h2>{{ userdata["first_name"] ~ " " ~ userdata["last_name"] }}</h2>
             {% if registered %}
-            <p class="my-font">Birthday : {{ userdata["birth_date"] }}</p>
+            <p class="my-font">Date de naissance : {{ userdata["birth_date"] }}</p>
+            <p class="my-font">Sexe : {{ userdata["gender"] }}</p>
+            <p class="my-font">Latéralité : {{ userdata["handedness"] }}</p>
+            {% if userdata["filename"] %}
+                {% set test_date = userdata["filename"][:6] %}
+                {% if test_date|length == 6 %}
+                    <p class="my-font">Date du test : {{ test_date[4:6] ~ "/" ~ test_date[2:4] ~ "/20" ~ test_date[0:2] }}</p>
+                {% endif %}
+            {% endif %}
             {% endif %}
 
-            <p class="my-font">Analysis: "Diff-L"</p>
+            <p class="my-font">Analyse: "Diff-L"</p>
         </div>
     </div>
 
@@ -39,9 +47,9 @@
 
     <div class="row justify-content-center mt-5">
         <div class="col-auto text-start" style="margin-top: -80px">
-            <p class="my-font text-start">Correct answers: {{ results["dicho_l_valid"]  }} / {{ results["dicho_l_total"]  }}</p>
-            <p class="my-font text-start" style="margin-top: -20px">REA Lambda "L" unfiltered: {{ results["lambda_L_all"] | round(2) }}</p>
-            <p class="my-font text-start" style="margin-top: -20px">Dominance filtered answers: {{ results["dicho_l_filtered"]  }} / {{ results["dicho_l_valid"]  }}</p>
+            <p class="my-font text-start">Reponses: {{ results["dicho_l_valid"]  }} / {{ results["dicho_l_total"]  }}</p>
+            <p class="my-font text-start" style="margin-top: -20px">REA Lambda "L" non filtrés: {{ results["lambda_L_all"] | round(2) }}</p>
+            <p class="my-font text-start" style="margin-top: -20px">Reponses filtrées par dominance: {{ results["dicho_l_filtered"]  }} / {{ results["dicho_l_valid"]  }}</p>
             <p class="my-font text-start" style="margin-top: -20px">REA Lambda "L" (dominance): {{ results["lambda_L"] | round(2) }}</p>
         </div>
     </div>

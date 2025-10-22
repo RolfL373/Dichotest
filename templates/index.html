@@ -10,7 +10,7 @@
       <div class="col-md-10 col-lg-8 col-xl-7">
         <div class="site-heading">
           <h1>Dichotica</h1>
-          <span class="subheading">Dichotic listening test</span>
+          <span class="subheading">Test d'écoute Dichotica</span>
         </div>
       </div>
     </div>
@@ -18,6 +18,19 @@
 </header>
 <!-- Main Content-->
 <div class="container px-4 px-lg-5">
+    
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ 'success' if category == 'success' else 'info' if category == 'info' else 'warning' if category == 'warning' else 'danger' }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
     <!-- REGISTER -->
    <div class ="row gx-4 gx-lg-5 mb-4">
       <div class="col-4"></div>
@@ -25,9 +38,20 @@
           <img src="../static/assets/Register_icon.svg" width="60" alt="Register Icon" >
       </div>
       <div class="col-4 d-flex align-items-center">
-          <a href="{{  url_for('register') }}" class="btn btn-outline-primary">Register</a>
+          <a href="{{  url_for('register') }}" class="btn btn-outline-primary">Nouveau Patient</a>
       </div>
 
+  </div>
+
+   <!-- NEW TEST SAME PATIENT -->
+   <div class ="row gx-4 gx-lg-5 mb-4">
+      <div class="col-4"></div>
+      <div class="col-1 d-flex justify-content-center">
+          <img src="../static/assets/Register_icon.svg" width="60" alt="New Test Icon" >
+      </div>
+      <div class="col-4 d-flex align-items-center">
+          <a href="{{  url_for('new_test') }}" class="btn btn-outline-primary">Nouveau Test</a>
+      </div>
   </div>
 
    <!-- TRAINING -->
@@ -37,7 +61,7 @@
           <img src="../static/assets/Training_icon.svg" width="60" alt="Training icon" >
       </div>
       <div class="col-4 d-flex align-items-center">
-          <a href="{{  url_for('training') }}" class="btn btn-outline-primary">Training</a>
+          <a href="{{  url_for('training') }}" class="btn btn-outline-primary">Entrainement</a>
       </div>
 
   </div>
@@ -49,7 +73,7 @@
           <img src="../static/assets/Headphone_icon.svg" width="60" alt="Test icon">
       </div>
       <div class="col-4 d-flex align-items-center">
-          <a href="{{  url_for('dicho_test') }}" class="btn btn-outline-primary">Test   </a>
+          <a href="{{  url_for('dicho_test') }}" class="btn btn-outline-primary">Passation </a>
       </div>
 
   </div>
@@ -61,7 +85,7 @@
           <img src="../static/assets/Analysis_icon.svg" width="60" alt="Analysis icon">
       </div>
       <div class="col-4 d-flex align-items-center">
-          <a href="{{ url_for('select_data') }}" class="btn btn-outline-primary">Analysis</a>
+          <a href="{{ url_for('select_data') }}" class="btn btn-outline-primary">Analyse</a>
       </div>
     </div>
 
@@ -69,10 +93,10 @@
     <div class ="row gx-4 gx-lg-5 mb-4">
       <div class="col-4"></div>
       <div class="col-1 d-flex justify-content-center">
-          <img src="../static/assets/Logout icon.svg" width="60" alt="Analysis icon">
+          <img src="../static/assets/Logout icon.svg" width="60" alt="Logout icon">
       </div>
       <div class="col-4 d-flex align-items-center">
-          <a href="{{ url_for('shutdown') }}" class="btn btn-outline-primary">Log out</a>
+          <a href="{{ url_for('logout') }}" class="btn btn-outline-primary">Déconnexion</a>
       </div>
     </div>
 </div>

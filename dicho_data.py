@@ -92,6 +92,9 @@ tab_paires = (
 #Client output to CSV file - start with header
 client_header=["INDEX","BLOC","STIMULUS","REPONSE","ERREUR","OGVOIS","ODVOIS","REPONSVOIS","CODAGE"]
 
+# Patient data header
+patient_header=["PRENOM","NOM","DATE_NAISSANCE","SEXE","LATERALITE","AGE","FICHIER"]
+
 # Reference data
 reference_ages = [4, 5, 6, 7, 8, 9, 10, 15]  # Reference ages
 reference_values = [0.295, 0.480, 0.865, 0.889, 1.055, 1.078, 1.066, 1.288]  # Reference values "L"

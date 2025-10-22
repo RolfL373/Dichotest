@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Déconnexion</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f8f9fa;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .logout-message {
+            text-align: center;
+            background-color: #d4edda;
+            color: #155724;
+            padding: 20px;
+            border: 1px solid #c3e6cb;
+            border-radius: 5px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="logout-message">
+        Déconnexion réussie
+    </div>
+
+    <script>
+        {% if show_unsaved_warning %}
+        // Show unsaved data warning
+        if (confirm('ATTENTION: Vous avez des données de test non sauvegardées!\n\nVoulez-vous vraiment vous déconnecter sans les sauvegarder?\n\nAppuyez sur "Annuler" pour revenir et sauvegarder vos données.')) {
+            // User confirmed, proceed with logout
+            window.location.href = '/logout?confirmed=true';
+        } else {
+            // User cancelled, go back to home page
+            window.location.href = '/';
+        }
+        {% else %}
+        // Normal logout - show the message for 2 seconds, then clear the window
+        setTimeout(function() {
+            // Clear the entire document
+            document.open();
+            document.write('');
+            document.close();
+            
+            // Disable all interactions
+            document.body.style.pointerEvents = 'none';
+            
+            // Try to close the window (may not work in all browsers due to security)
+            try {
+                window.close();
+            } catch(e) {
+                // If window.close() doesn't work, just show a blank page
+                document.body.innerHTML = '<div style="text-align: center; margin-top: 50vh; font-size: 24px; color: #666;">Session fermée</div>';
+            }
+        }, 2000);
+        {% endif %}
+    </script>
+</body>
+</html>

@@ -2,13 +2,16 @@ from flask import Flask, render_template, request, redirect, url_for,send_file, 
 from flask_bootstrap import Bootstrap5
 import tempfile
 import pandas as pd
+# Configure matplotlib to use non-GUI backend BEFORE importing pyplot
+import matplotlib
+matplotlib.use('Agg')  # Use non-interactive backend
 import matplotlib.pyplot as plt
 import math
 from datetime import datetime
 import csv
 import os
 from io import BytesIO, TextIOWrapper
-from dicho_data import (sound_files, codage, tr_index, di_index, tab_paires, client_header,
+from dicho_data import (sound_files, codage, tr_index, di_index, tab_paires, client_header, patient_header,
                         reference_ages, reference_values, confidence_intervals,bloc_size)
 
 app = Flask(__name__)
@@ -18,19 +21,59 @@ Bootstrap5(app)
 dicho_results=[]
 index_list=[]
 register_flag=False
+data_saved_flag=False  # Track whether data has been saved
 UPLOAD_FOLDER=tempfile.gettempdir()
 
-@app.route('/shutdown')
-def shutdown():
+@app.route('/logout')
+def logout():
+    global dicho_results, index_list, register_flag, data_saved_flag
+    
+    # Check if there's unsaved test data
+    has_test_data = len(dicho_results) > 1  # More than just header means there's test data
+    has_unsaved_data = has_test_data and not data_saved_flag
+    
+    # Get confirmation parameter
+    confirmed = request.args.get('confirmed', 'false').lower() == 'true'
+    
+    if has_unsaved_data and not confirmed:
+        # Render simple logout page with JavaScript alert
+        return render_template('logout.html', show_unsaved_warning=True)
+    
+    # Proceed with logout
+    # Clear all session data
     session.clear()
-    os._exit(0)
-    return "Server shutting down ..."
+    
+    # Reset all global variables
+    dicho_results = []
+    index_list = []
+    register_flag = False
+    data_saved_flag = False
+    
+    # Return the logout success page
+    return render_template('logout.html', show_unsaved_warning=False)
 
-def shutdown_server():
-    func = request.environ.get('werkzeug.server.shutdown')
-    if func is None:
-        raise RuntimeError('Not running with the Werkzeug Server')
-    func()  # Shuts down the server
+@app.route('/new_test')
+def new_test():
+    """Clear test data but keep patient registration for a new test with same patient"""
+    global dicho_results
+    
+    # Check if there's a registered patient first
+    if 'user_data' not in session or not session['user_data']:
+        flash("Veuillez enregistrer les données du patient avant de commencer un nouveau test", "warning")
+        return redirect(url_for('register'))
+    
+    # Keep user_data but clear test-related session data
+    user_data = session['user_data']
+    # Only clear specific session keys, not everything
+    session.pop('index', None)  # Clear test index
+    session['index'] = 0  # Reset to start
+    
+    # Clear test results but keep patient registered
+    dicho_results.clear()
+    dicho_results.append(client_header)  # Re-add header
+    
+    flash("Nouveau test initialisé pour le même patient", "info")
+    return redirect(url_for('home'))
 
 def calculate_age(b_date):
     birthdate = datetime.strptime(b_date, "%d/%m/%Y")
@@ -87,16 +130,16 @@ def plot_result(age,value):
 
     # Plot the reference value and the analysis results
     plt.figure(figsize=(8,6))
-    plt.plot(reference_ages, reference_values, label='Reference', color='blue')
+    plt.plot(reference_ages, reference_values, label='Référence', color='blue')
     plt.fill_between(
         reference_ages,
         [v - ci for v, ci in zip(reference_values, confidence_intervals)],
         [v + ci for v, ci in zip(reference_values, confidence_intervals)],
-        color='blue', alpha=0.2, label='Confidence Interval'
+        color='blue', alpha=0.2, label='Intervalle de confiance'
     )
-    plt.scatter(age, value, color='red', label='Data Point', zorder=5)
-    plt.title('Comparison with reference data and confidence intervals')
-    plt.xlabel('Age')
+    plt.scatter(age, value, color='red', label='Point de données', zorder=5)
+    plt.title('Comparaison avec les données de référence et intervalles de confiance')
+    plt.xlabel('Âge')
     plt.ylabel('Lambda-L')
     plt.legend()
     plt.grid(True)
@@ -114,9 +157,14 @@ def home():
 
 @app.route("/register", methods=['GET', 'POST'])
 def register():
-    global register_flag
+    global register_flag, dicho_results, data_saved_flag
     if request.method == "POST":
-        session['index'] = 0
+        # CLEAR ALL PREVIOUS DATA when registering a new patient
+        dicho_results.clear()  # Clear the global results list
+        session.clear()        # Clear all session data
+        session['index'] = 0   # Reset index
+        data_saved_flag = False # Reset saved flag for new patient
+        
         x = datetime.now()     # Current date and time
         yy = x.strftime("%y")  # Last two digits of the year
         mm = x.strftime("%m")  # Month
@@ -137,6 +185,7 @@ def register():
                 "last_name": data["last_name"],
                 "birth_date": data["birthDate"],
                 "gender": data["gender"],
+                "handedness": data["handedness"],
                 "age": age,
                 "filename": filename
                    }
@@ -150,9 +199,24 @@ def register():
 
         with open(filename, 'w', newline='') as csvfile:
             writer = csv.writer(csvfile)
-            writer.writerow(client_header)  # Write the header to the new file
+            # Write patient data header and data
+            writer.writerow(patient_header)
+            writer.writerow([
+                user_data["first_name"],
+                user_data["last_name"], 
+                user_data["birth_date"],
+                user_data["gender"],
+                user_data["handedness"],
+                user_data["age"],
+                user_data["filename"]
+            ])
+            # Write empty row to separate patient data from test data
+            writer.writerow([])
+            # Write test data header
+            writer.writerow(client_header)
 
         dicho_results.append(client_header)
+        flash("Nouveau patient enregistré avec succès", "success")
         return redirect(url_for("home"))
 
     return render_template("register.html")
@@ -165,6 +229,9 @@ def training():
 
 @app.route('/play_training')
 def play_training():
+    # Check if 'index' exists in session, if not initialize it
+    if 'index' not in session:
+        session['index'] = 0
     index = session['index']+1
     if index >= len(tr_index):
         index = 0  # Reset the index if it goes out of bounds
@@ -173,12 +240,37 @@ def play_training():
 
 @app.route('/dicho_test')
 def dicho_test():
+    global dicho_results
+    # Check if user has registered (user_data should exist in session)
+    if 'user_data' not in session:
+        flash("Veuillez enregistrer les données du patient avant de commencer le test", "warning")
+        return redirect(url_for('register'))
+    
+    # If starting a fresh test (no test data yet), clear any old test data
+    # but keep the header if it exists
+    if len(dicho_results) > 1:  # More than just header
+        # Ask user if they want to restart (could be implemented later)
+        # For now, we'll keep existing behavior, but this alerts us to the issue
+        pass
+        
+    # Check if 'index' exists in session, if not initialize it
+    if 'index' not in session:
+        session['index'] = 0
     index = session['index']
     return render_template('dicho_test.html', audio_file=sound_files[di_index[index]], next_index=index)
 
 
 @app.route('/play_dicho',methods=['GET', 'POST'])
 def play_dicho():
+    global dicho_results, data_saved_flag
+    # Check if user has registered (user_data should exist in session)
+    if 'user_data' not in session:
+        flash("Veuillez enregistrer les données du patient avant de commencer le test", "warning")
+        return redirect(url_for('register'))
+    
+    # Check if 'index' exists in session, if not initialize it
+    if 'index' not in session:
+        session['index'] = 0
     index = session['index']
     if index >= len(di_index):
         session['index'] = 0  # Reset the index if it goes out of bounds
@@ -192,10 +284,14 @@ def play_dicho():
         code=codage[di_index[index]]
         c_data = [str(index+1), f"bloc "+str(bloc), str(stimulus),choice, "", "", "", "", code]
 
-        if c_data[0] == dicho_results[-1][0]:   #if the 'BACK' option has been chosen, overwrite last result
+        # Check if dicho_results has any data before trying to access the last element
+        if len(dicho_results) > 0 and c_data[0] == dicho_results[-1][0]:   #if the 'BACK' option has been chosen, overwrite last result
             dicho_results[-1] = c_data
         else:
             dicho_results.append(c_data)
+            
+        # Mark data as unsaved when new test data is added
+        data_saved_flag = False
 
         session['index'] = index+1
         return redirect(url_for("play_dicho", index=index))
@@ -203,27 +299,103 @@ def play_dicho():
 
 @app.route('/download_csv',methods=['GET'])
 def download_csv():
+    global data_saved_flag
+    
     output = BytesIO()
     wrapper = TextIOWrapper(output, 'utf-8', newline='')
     writer = csv.writer(wrapper)
+    
+    # Write patient data header and information
+    user_data = session.get("user_data", {})
+    writer.writerow(patient_header)
+    writer.writerow([
+        user_data.get("first_name", ""),
+        user_data.get("last_name", ""),
+        user_data.get("birth_date", ""),
+        user_data.get("gender", ""),
+        user_data.get("handedness", ""),
+        user_data.get("age", ""),
+        user_data.get("filename", "")
+    ])
+    # Write empty row to separate patient data from test data
+    writer.writerow([])
+    
+    # Write test data
     for row in dicho_results:
-        writer.writerow(row[1:])
+        writer.writerow(row)
+    
     wrapper.flush()
     output.seek(0)
     wrapper.detach()
 
-    user_data = session.get("user_data", {}) #retrieve filename
-    filename = user_data["filename"]
+    # Mark data as saved
+    data_saved_flag = True
+
+    filename = user_data.get("filename", "dicho_results.csv")
     return send_file(output, mimetype='text/csv', download_name=filename, as_attachment=True)
+
+@app.route('/save_and_logout')
+def save_and_logout():
+    """Save CSV data and then logout"""
+    global dicho_results, index_list, register_flag
+    
+    # First, trigger CSV download if there's data
+    if len(dicho_results) > 1:  # Has test data
+        # Create the CSV data
+        output = BytesIO()
+        wrapper = TextIOWrapper(output, 'utf-8', newline='')
+        writer = csv.writer(wrapper)
+        
+        # Write patient data header and information
+        user_data = session.get("user_data", {})
+        writer.writerow(patient_header)
+        writer.writerow([
+            user_data.get("first_name", ""),
+            user_data.get("last_name", ""),
+            user_data.get("birth_date", ""),
+            user_data.get("gender", ""),
+            user_data.get("handedness", ""),
+            user_data.get("age", ""),
+            user_data.get("filename", "")
+        ])
+        # Write empty row to separate patient data from test data
+        writer.writerow([])
+        
+        # Write test data
+        for row in dicho_results:
+            writer.writerow(row)
+        
+        wrapper.flush()
+        output.seek(0)
+        wrapper.detach()
+
+        filename = user_data.get("filename", "dicho_results.csv")
+        
+        # Clear session data after preparing CSV
+        session.clear()
+        dicho_results = []
+        index_list = []
+        register_flag = False
+        
+        # Return CSV file download
+        return send_file(output, mimetype='text/csv', download_name=filename, as_attachment=True)
+    else:
+        # No data to save, just logout
+        return redirect(url_for('logout', confirmed='true'))
 
 @app.route("/select_data", methods=['GET', 'POST'])
 def select_data():
     global register_flag
     print("in select data", register_flag)
-    data_current=pd.DataFrame(dicho_results[1:],columns=client_header)
-    filename="dicho_results.csv"
-    file_path=os.path.join(UPLOAD_FOLDER, filename)
-    data_current.to_csv(file_path, index=False)
+    
+    # Only create current data file if we have test data (more than just header)
+    if len(dicho_results) > 1:  
+        data_current=pd.DataFrame(dicho_results[1:],columns=client_header)
+        filename="dicho_results.csv"
+        file_path=os.path.join(UPLOAD_FOLDER, filename)
+        data_current.to_csv(file_path, index=False)
+    else:
+        file_path = None
 
     if request.method == "POST":    # archived file has been selected and is uploaded
         file = request.files['file']
@@ -239,12 +411,12 @@ def select_data():
                 "last_name": file.filename,
                 "birth_date": "15",
                 "gender": "",
+                "handedness": "",
                 "age": 15,
                 "filename": file.filename
             }
             session["user_data"] = user_data
             register_flag=False
-
 
             # Redirect to analyse_data and pass the file path as a URL parameter
             return redirect(url_for('analyse_data', file_path=file_path))
@@ -255,8 +427,59 @@ def select_data():
 @app.route("/analyse", methods=['GET', 'POST'])
 def analyse_data():
     file_path = request.args.get('file_path')
+    is_external_file = False  # Initialize outside the try block
+    
     if file_path and os.path.exists(file_path):
-        data_to_analyse = pd.read_csv(file_path)
+        # Read the CSV file properly - distinguish between current session and external files
+        try:
+            # First, read the entire file to find where test data starts
+            with open(file_path, 'r') as f:
+                lines = f.readlines()
+            
+            # Check if this is a current session file (only test data) or external file (patient + test data)
+            patient_data = {}
+            
+            # Look for patient header to determine file type
+            for line in lines:
+                if 'PRENOM' in line and 'NOM' in line and 'DATE_NAISSANCE' in line:
+                    is_external_file = True
+                    break
+            
+            if is_external_file:
+                # External file: Extract patient data (should be in line 2, after patient header in line 1)
+                if len(lines) >= 2:
+                    patient_values = lines[1].strip().split(',')
+                    if len(patient_values) >= 7:
+                        patient_data = {
+                            "first_name": patient_values[0],
+                            "last_name": patient_values[1],
+                            "birth_date": patient_values[2],
+                            "gender": patient_values[3],
+                            "handedness": patient_values[4],
+                            "age": int(patient_values[5]) if patient_values[5].isdigit() else 15,
+                            "filename": patient_values[6]
+                        }
+                
+                # Find the line with client_header (test data header)
+                test_data_start = None
+                for i, line in enumerate(lines):
+                    if 'INDEX' in line and 'BLOC' in line and 'STIMULUS' in line:
+                        test_data_start = i
+                        break
+                
+                if test_data_start is None:
+                    return "No test data found in CSV file", 400
+                
+                # Read only the test data part (from header onwards)
+                data_to_analyse = pd.read_csv(file_path, skiprows=test_data_start)
+            else:
+                # Current session file: contains only test data, use session data for patient info
+                data_to_analyse = pd.read_csv(file_path)
+                # Use session data for patient information
+                patient_data = session.get("user_data", {})
+            
+        except Exception as e:
+            return f"Error reading CSV file: {str(e)}", 400
     else:
         return "File not found or invalid file path", 400  # Return error if file path is invalid
 
@@ -266,7 +489,16 @@ def analyse_data():
     data_to_analyse=eliminate_dominance(data_to_analyse)  # filter out 'dominance'
     lambda_L = calc_lambda("L", data_to_analyse)
     dicho_l_filtered = session["n_valid"]
-    user_data = session.get("user_data", {})
+    
+    # Use patient data - either from external CSV file or from session
+    user_data = patient_data if patient_data else session.get("user_data", {})
+    
+    # Set registered flag based on file type and available data
+    if is_external_file:
+        is_registered = bool(patient_data)  # True if we found patient data in external file
+    else:
+        is_registered = register_flag  # Use session flag for current session data
+    
     result_data={
         "dicho_l_total": dicho_l_total,
         "dicho_l_valid": dicho_l_valid,
@@ -274,8 +506,8 @@ def analyse_data():
         "lambda_L_all": lambda_L_all,
         "lambda_L": lambda_L,
     }
-    plot_result(user_data["age"], lambda_L)
-    return render_template('show_data.html', userdata=user_data, results=result_data,registered=register_flag)
+    plot_result(user_data.get("age", 15), lambda_L)
+    return render_template('show_data.html', userdata=user_data, results=result_data, registered=is_registered)
 
 def eliminate_dominance(data):
     # eliminate 'dominance' when subject always hears the same of two sounds, independent of 'G' or 'D'

@@ -8,8 +8,8 @@
     <div class="row gx-4 gx-lg-5 justify-content-center">
       <div class="col-md-10 col-lg-8 col-xl-7">
         <div class="site-heading">
-            <h1>Dichotica test</h1>
-            <span class="subheading">Play dichotic sounds and store data</span>
+            <h1>Test Dichotica</h1>
+            <span class="subheading">Jouer des sons dichotiques et stocker des données</span>
         </div>
       </div>
     </div>
@@ -38,7 +38,7 @@
     <!-- PLAY SOUND BUTTON -->
     <div class="row justify-content-center mt-4">
         <div class="col-auto">
-            <button onclick="playSound()" class="btn btn-success">Play</button>
+            <button onclick="playSound()" class="btn btn-success">Lire</button>
             <audio id="audio" src="{{ url_for('static', filename='audio/' + audio_file) }}"></audio>
         </div>
     </div>
@@ -63,7 +63,7 @@
                 <label class="btn btn-outline-secondary" for="false">X</label>
             </div>
             <div class="col-auto">
-                <button type="submit" class="btn btn-outline-primary">Register</button>
+                <button type="submit" class="btn btn-outline-primary">Enregistrer</button>
             </div>
         </div>
     </form>
@@ -71,21 +71,39 @@
     <!-- BACK BUTTON -->
     <div class="row justify-content-center mt-4">
         <div class="col-auto">
-            <a href="{{ url_for('play_dicho',index=next_index-1) }}" class="btn btn-outline-warning">Back</a>
+            <a href="{{ url_for('play_dicho',index=next_index-1) }}" class="btn btn-outline-warning">Retour</a>
         </div>
     </div>
 
     <!-- STORE BUTTON -->
     <div class="row justify-content-center mt-4">
         <div class="col-auto">
-            <a href="{{ url_for('download_csv') }}" class="btn btn-danger">Write CSV file</a>
+            <a href="{{ url_for('download_csv') }}" class="btn btn-danger">Écrire le fichier CSV</a>
         </div>
     </div>
 
      <!-- ANALYSE BUTTON -->
     <div class="row justify-content-center mt-4">
         <div class="col-auto">
-            <a href="{{ url_for('select_data') }}" class="btn btn-primary">Analysis</a>
+            <a href="{{ url_for('select_data') }}" class="btn btn-primary">Analyse</a>
+        </div>
+    </div>
+
+    <!-- EMAIL BUTTON -->
+    <div class="row justify-content-center mt-4">
+        <div class="col-auto">
+            <button onclick="sendEmailWithCSV()" class="btn btn-success">
+                <i class="fas fa-envelope"></i> Envoyer Email + CSV
+            </button>
+        </div>
+    </div>
+    
+    <!-- HELPER TEXT -->
+    <div class="row justify-content-center mt-2">
+        <div class="col-auto">
+            <small class="text-muted">
+                <i class="fas fa-info-circle"></i> Le bouton télécharge le CSV et ouvre l'email automatiquement
+            </small>
         </div>
     </div>
 
@@ -97,6 +115,13 @@
         var audio = document.getElementById('audio');
         audio.play();
     }
+
+    // Automatically play sound 0.5 seconds after page loads
+    window.addEventListener('load', function() {
+        setTimeout(function() {
+            playSound();
+        }, 500); // 500 milliseconds = 0.5 seconds
+    });
 </script>
 
 <!-- JavaScript Form Validation -->
@@ -116,11 +141,48 @@
 
         // If no radio button is selected, show an alert and prevent form submission
         if (!isChecked) {
-            alert("Please select an option before submitting.");
+            alert("Veuillez sélectionner une option avant de soumettre.");
             return false;  // Prevent form submission
         }
 
         return true;  // Allow form submission
+    }
+
+    // Email data from Flask
+    {% set user_data = session.get('user_data', {}) %}
+    {% set filename = user_data.get('filename', 'dicho_results.csv') %}
+    {% set patient_name = user_data.get('first_name', '') + ' ' + user_data.get('last_name', '') %}
+    
+    // Function to download CSV and open email
+    function sendEmailWithCSV() {
+        // First, trigger CSV download
+        const downloadLink = document.createElement('a');
+        downloadLink.href = '{{ url_for("download_csv") }}';
+        downloadLink.style.display = 'none';
+        document.body.appendChild(downloadLink);
+        downloadLink.click();
+        document.body.removeChild(downloadLink);
+        
+        // Show detailed instructions immediately
+        const filename = '{{ filename }}';
+        const instructions = 
+            'Le fichier "' + filename + '" a été téléchargé dans votre dossier Téléchargements.\n\n' +
+            'ÉTAPES SUIVANTES:\n' +
+            '1. Un email va s\'ouvrir automatiquement\n' +
+            '2. Cherchez le fichier "' + filename + '" dans vos Téléchargements\n' +
+            '3. Attachez ce fichier à l\'email\n' +
+            '4. Cliquez sur Envoyer\n\n' +
+            'L\'email va s\'ouvrir dans 3 secondes...';
+        
+        alert(instructions);
+        
+        // Then, open email client after a longer delay to give user time to read
+        setTimeout(function() {
+            const emailSubject = encodeURIComponent('{{ filename }}');
+            const emailBody = encodeURIComponent('Bonjour,\n\nVeuillez trouver en pièce jointe les résultats du test dichotique pour {{ patient_name }}.\n\nFichier à attacher: ' + filename + '\n(Cherchez ce fichier dans vos Téléchargements)\n\nCordialement');
+            const mailtoUrl = 'mailto:rolflandua05@gmail.com?subject=' + emailSubject + '&body=' + emailBody;
+            window.location.href = mailtoUrl;
+        }, 3000); // 3 second delay to let user read instructions
     }
 </script>
 
