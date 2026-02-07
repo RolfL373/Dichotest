@@ -18,19 +18,41 @@ app = Flask(__name__)
 app.secret_key='1234'
 Bootstrap5(app)
 
-dicho_results=[]
-index_list=[]
-register_flag=False
-data_saved_flag=False  # Track whether data has been saved
+def get_index_list():
+    if 'index_list' not in session:
+        session['index_list'] = []
+    return session['index_list']
+
+def set_index_list(indexes):
+    session['index_list'] = indexes
+
+def get_register_flag():
+    return session.get('register_flag', False)
+
+def set_register_flag(value):
+    session['register_flag'] = value
+
+def get_data_saved_flag():
+    return session.get('data_saved_flag', False)
+
+def set_data_saved_flag(value):
+    session['data_saved_flag'] = value
 UPLOAD_FOLDER=tempfile.gettempdir()
+
+def get_dicho_results():
+    if 'dicho_results' not in session:
+        session['dicho_results'] = [client_header]
+    return session['dicho_results']
+
+def set_dicho_results(results):
+    session['dicho_results'] = results
 
 @app.route('/logout')
 def logout():
-    global dicho_results, index_list, register_flag, data_saved_flag
-    
     # Check if there's unsaved test data
-    has_test_data = len(dicho_results) > 1  # More than just header means there's test data
-    has_unsaved_data = has_test_data and not data_saved_flag
+    results = get_dicho_results()
+    has_test_data = len(results) > 1  # More than just header means there's test data
+    has_unsaved_data = has_test_data and not get_data_saved_flag()
     
     # Get confirmation parameter
     confirmed = request.args.get('confirmed', 'false').lower() == 'true'
@@ -43,11 +65,10 @@ def logout():
     # Clear all session data
     session.clear()
     
-    # Reset all global variables
-    dicho_results = []
-    index_list = []
-    register_flag = False
-    data_saved_flag = False
+    # Reset all session values
+    set_index_list([])
+    set_register_flag(False)
+    set_data_saved_flag(False)
     
     # Return the logout success page
     return render_template('logout.html', show_unsaved_warning=False)
@@ -55,7 +76,6 @@ def logout():
 @app.route('/new_test')
 def new_test():
     """Clear test data but keep patient registration for a new test with same patient"""
-    global dicho_results
     
     # Check if there's a registered patient first
     if 'user_data' not in session or not session['user_data']:
@@ -69,9 +89,9 @@ def new_test():
     session['index'] = 0  # Reset to start
     
     # Clear test results but keep patient registered
-    dicho_results.clear()
-    dicho_results.append(client_header)  # Re-add header
+    set_dicho_results([client_header])
     
+    set_data_saved_flag(False)
     flash("Nouveau test initialisé pour le même patient", "info")
     return redirect(url_for('home'))
 
@@ -97,7 +117,7 @@ def select_elements(pairs):
         if not test_nan(el):
             pair_list.append(el)
             index_list.append(int(ix))
-    session["index_list"] = index_list
+    set_index_list(index_list)
 
     return pair_list
 
@@ -157,13 +177,11 @@ def home():
 
 @app.route("/register", methods=['GET', 'POST'])
 def register():
-    global register_flag, dicho_results, data_saved_flag
     if request.method == "POST":
         # CLEAR ALL PREVIOUS DATA when registering a new patient
-        dicho_results.clear()  # Clear the global results list
         session.clear()        # Clear all session data
         session['index'] = 0   # Reset index
-        data_saved_flag = False # Reset saved flag for new patient
+        set_data_saved_flag(False)  # Reset saved flag for new patient
         
         x = datetime.now()     # Current date and time
         yy = x.strftime("%y")  # Last two digits of the year
@@ -190,8 +208,8 @@ def register():
                 "filename": filename
                    }
         session["user_data"] = user_data
-        register_flag=True
-        print("in register", register_flag)
+        set_register_flag(True)
+        print("in register", get_register_flag())
 
         # If file already exists, delete it; then create/initialize new file with header
         if os.path.exists(filename):
@@ -215,7 +233,7 @@ def register():
             # Write test data header
             writer.writerow(client_header)
 
-        dicho_results.append(client_header)
+        set_dicho_results([client_header])
         flash("Nouveau patient enregistré avec succès", "success")
         return redirect(url_for("home"))
 
@@ -223,24 +241,23 @@ def register():
 
 @app.route('/training')
 def training():
-    session['index'] = 0
-    index = session['index']
+    session['training_index'] = 0
+    index = session['training_index']
     return render_template('training.html', audio_file=sound_files[tr_index[index]], next_index=index)
 
 @app.route('/play_training')
 def play_training():
-    # Check if 'index' exists in session, if not initialize it
-    if 'index' not in session:
-        session['index'] = 0
-    index = session['index']+1
+    # Check if 'training_index' exists in session, if not initialize it
+    if 'training_index' not in session:
+        session['training_index'] = 0
+    index = session['training_index']+1
     if index >= len(tr_index):
         index = 0  # Reset the index if it goes out of bounds
-    session['index'] = index
+    session['training_index'] = index
     return render_template('training.html', audio_file=sound_files[tr_index[index]], next_index=index)
 
 @app.route('/dicho_test')
 def dicho_test():
-    global dicho_results
     # Check if user has registered (user_data should exist in session)
     if 'user_data' not in session:
         flash("Veuillez enregistrer les données du patient avant de commencer le test", "warning")
@@ -248,7 +265,10 @@ def dicho_test():
     
     # If starting a fresh test (no test data yet), clear any old test data
     # but keep the header if it exists
-    if len(dicho_results) > 1:  # More than just header
+    results = get_dicho_results()
+    if len(results) <= 1:
+        session['index'] = 0
+    elif len(results) > 1:  # More than just header
         # Ask user if they want to restart (could be implemented later)
         # For now, we'll keep existing behavior, but this alerts us to the issue
         pass
@@ -262,7 +282,6 @@ def dicho_test():
 
 @app.route('/play_dicho',methods=['GET', 'POST'])
 def play_dicho():
-    global dicho_results, data_saved_flag
     # Check if user has registered (user_data should exist in session)
     if 'user_data' not in session:
         flash("Veuillez enregistrer les données du patient avant de commencer le test", "warning")
@@ -285,13 +304,15 @@ def play_dicho():
         c_data = [str(index+1), f"bloc "+str(bloc), str(stimulus),choice, "", "", "", "", code]
 
         # Check if dicho_results has any data before trying to access the last element
-        if len(dicho_results) > 0 and c_data[0] == dicho_results[-1][0]:   #if the 'BACK' option has been chosen, overwrite last result
-            dicho_results[-1] = c_data
+        results = get_dicho_results()
+        if len(results) > 0 and c_data[0] == results[-1][0]:   #if the 'BACK' option has been chosen, overwrite last result
+            results[-1] = c_data
         else:
-            dicho_results.append(c_data)
+            results.append(c_data)
+        set_dicho_results(results)
             
         # Mark data as unsaved when new test data is added
-        data_saved_flag = False
+        set_data_saved_flag(False)
 
         session['index'] = index+1
         return redirect(url_for("play_dicho", index=index))
@@ -299,8 +320,7 @@ def play_dicho():
 
 @app.route('/download_csv',methods=['GET'])
 def download_csv():
-    global data_saved_flag
-    
+
     output = BytesIO()
     wrapper = TextIOWrapper(output, 'utf-8', newline='')
     writer = csv.writer(wrapper)
@@ -321,7 +341,8 @@ def download_csv():
     writer.writerow([])
     
     # Write test data
-    for row in dicho_results:
+    results = get_dicho_results()
+    for row in results:
         writer.writerow(row)
     
     wrapper.flush()
@@ -329,7 +350,7 @@ def download_csv():
     wrapper.detach()
 
     # Mark data as saved
-    data_saved_flag = True
+    set_data_saved_flag(True)
 
     filename = user_data.get("filename", "dicho_results.csv")
     return send_file(output, mimetype='text/csv', download_name=filename, as_attachment=True)
@@ -337,10 +358,10 @@ def download_csv():
 @app.route('/save_and_logout')
 def save_and_logout():
     """Save CSV data and then logout"""
-    global dicho_results, index_list, register_flag
     
     # First, trigger CSV download if there's data
-    if len(dicho_results) > 1:  # Has test data
+    results = get_dicho_results()
+    if len(results) > 1:  # Has test data
         # Create the CSV data
         output = BytesIO()
         wrapper = TextIOWrapper(output, 'utf-8', newline='')
@@ -362,7 +383,7 @@ def save_and_logout():
         writer.writerow([])
         
         # Write test data
-        for row in dicho_results:
+        for row in results:
             writer.writerow(row)
         
         wrapper.flush()
@@ -373,9 +394,6 @@ def save_and_logout():
         
         # Clear session data after preparing CSV
         session.clear()
-        dicho_results = []
-        index_list = []
-        register_flag = False
         
         # Return CSV file download
         return send_file(output, mimetype='text/csv', download_name=filename, as_attachment=True)
@@ -385,12 +403,12 @@ def save_and_logout():
 
 @app.route("/select_data", methods=['GET', 'POST'])
 def select_data():
-    global register_flag
-    print("in select data", register_flag)
+    print("in select data", get_register_flag())
     
     # Only create current data file if we have test data (more than just header)
-    if len(dicho_results) > 1:  
-        data_current=pd.DataFrame(dicho_results[1:],columns=client_header)
+    results = get_dicho_results()
+    if len(results) > 1:  
+        data_current=pd.DataFrame(results[1:],columns=client_header)
         filename="dicho_results.csv"
         file_path=os.path.join(UPLOAD_FOLDER, filename)
         data_current.to_csv(file_path, index=False)
@@ -416,12 +434,12 @@ def select_data():
                 "filename": file.filename
             }
             session["user_data"] = user_data
-            register_flag=False
+            set_register_flag(False)
 
             # Redirect to analyse_data and pass the file path as a URL parameter
             return redirect(url_for('analyse_data', file_path=file_path))
 
-    return render_template("select_data.html", file_path=file_path, registered=register_flag)
+    return render_template("select_data.html", file_path=file_path, registered=get_register_flag())
 
 
 @app.route("/analyse", methods=['GET', 'POST'])
@@ -497,7 +515,7 @@ def analyse_data():
     if is_external_file:
         is_registered = bool(patient_data)  # True if we found patient data in external file
     else:
-        is_registered = register_flag  # Use session flag for current session data
+        is_registered = get_register_flag()  # Use session flag for current session data
     
     result_data={
         "dicho_l_total": dicho_l_total,
@@ -519,11 +537,11 @@ def eliminate_dominance(data):
         elim_index = []
         #r1 = list of all results where "pair1" is played
         r1 = select_elements(data[data.STIMULUS == tab_paires[idx]["pair1"]])
-        elim_index.append(session["index_list"])
+        elim_index.append(get_index_list())
 
         # r2 = list of all results where "pair2" is played
         r2 = select_elements(data[data.STIMULUS == tab_paires[idx]["pair2"]])
-        elim_index.append(session["index_list"])
+        elim_index.append(get_index_list())
 
         # elim_list = list of all indices where either pair1 or pair2 was played
         elim_list = elim_index[0] + elim_index[1]
